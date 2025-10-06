@@ -1,0 +1,138 @@
+# resume_app.py
+import streamlit as st
+from pathlib import Path
+import json
+
+# ========== Config halaman ==========
+st.set_page_config(page_title="Resume - Nama Anda", page_icon="📄", layout="wide")
+
+# ========== Paths ==========
+BASE_DIR = Path(__file__).resolve().parent
+ASSETS_DIR = BASE_DIR / "assets"
+PROFILE_IMG = ASSETS_DIR / "profile.jpg"
+RESUME_PDF = ASSETS_DIR / "MyResume.pdf"
+DATA_FILE = BASE_DIR / "data.py"   # optional (we'll fallback to inline data)
+
+# ========== Simple CSS styling (optional) ==========
+st.markdown(
+    """
+    <style>
+    .bio { color: #0b3d91; font-size: 14px; }
+    .section-title { color: #0b3d91; }
+    .stApp { background-color: #f8fafc; }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+# ========== Load data (you can replace with data.py or JSON) ==========
+def get_default_data():
+    return {
+        "name": "Nama Penuh Anda",
+        "title": "Student / Software Developer",
+        "contact": {
+            "email": "you@example.com",
+            "phone": "+6012-3456789",
+            "linkedin": "https://linkedin.com/in/yourprofile"
+        },
+        "education": [
+            {"degree": "BSc Computer Science", "school": "Universiti Contoh", "year": "2021 - 2025"}
+        ],
+        "experience": [
+            {
+                "job": "Software Intern",
+                "company": "Tech Sdn. Bhd.",
+                "period": "Jun 2024 - Ogo 2024",
+                "desc": [
+                    "Membangunkan dashboard menggunakan Streamlit.",
+                    "Integrasi model ML untuk analisis gambar."
+                ]
+            }
+        ],
+        "skills": ["Python", "Streamlit", "YOLOv8", "Git", "Data Visualization"],
+        "projects": [
+            {"title": "Real-Time Chili Leaf Disease Detection", "desc": "YOLOv8 + CCTV untuk detection", "img": None}
+        ],
+        "about": "Saya seorang pelajar CS yang minat dengan computer vision dan aplikasi web."
+    }
+
+try:
+    data = get_default_data()
+except Exception as e:
+    st.error("Gagal load data: " + str(e))
+    data = get_default_data()
+
+# ========== Header ==========
+col1, col2 = st.columns([1, 3])
+with col1:
+    if PROFILE_IMG.exists():
+        st.image(str(PROFILE_IMG), width=160)
+    else:
+        st.image("https://via.placeholder.com/160", width=160)
+with col2:
+    st.title(f"{data['name']}")
+    st.markdown(f"**{data['title']}**")
+    st.write(data["about"])
+
+# ========== Contact & Download ==========
+st.markdown("---")
+c1, c2, c3 = st.columns(3)
+with c1:
+    st.subheader("Contact")
+    st.write(f"📧 {data['contact']['email']}")
+    st.write(f"📞 {data['contact']['phone']}")
+    st.write(f"🔗 [LinkedIn]({data['contact']['linkedin']})")
+with c3:
+    # Download PDF if ada, kalau tak ada sediakan text download
+    if RESUME_PDF.exists():
+        with open(RESUME_PDF, "rb") as f:
+            st.download_button("📄 Muat Turun Resume (PDF)", data=f, file_name="MyResume.pdf", mime="application/pdf")
+    else:
+        resume_txt = f"{data['name']} - {data['title']}\n\n{data['about']}\n\nContact: {data['contact']}"
+        st.download_button("📄 Muat Turun Resume (TXT)", data=resume_txt.encode('utf-8'), file_name="resume.txt", mime="text/plain")
+
+# ========== Education ==========
+st.subheader("Education")
+for edu in data["education"]:
+    st.markdown(f"**{edu['degree']}**, {edu['school']} — *{edu['year']}*")
+
+# ========== Experience ==========
+st.subheader("Work Experience")
+for exp in data["experience"]:
+    st.markdown(f"**{exp['job']}**, {exp['company']} — *{exp['period']}*")
+    for d in exp.get("desc", []):
+        st.write("- " + d)
+
+# ========== Skills ==========
+st.subheader("Skills")
+skills_cols = st.columns(4)
+for i, skill in enumerate(data["skills"]):
+    with skills_cols[i % 4]:
+        st.markdown(f"- {skill}")
+
+# ========== Projects ==========
+st.subheader("Projects")
+for prj in data["projects"]:
+    with st.expander(prj["title"]):
+        st.write(prj["desc"])
+        if prj.get("img"):
+            st.image(prj["img"], caption=prj["title"])
+
+# ========== Contact Form (lokal, simpan ke file) ==========
+st.markdown("---")
+st.subheader("Send me a message (demo local)")
+with st.form("contact_form", clear_on_submit=True):
+    name = st.text_input("Nama")
+    email = st.text_input("Email")
+    message = st.text_area("Message")
+    submitted = st.form_submit_button("Hantar")
+    if submitted:
+        # Simpan ke local file (untuk demo sahaja)
+        messages_file = BASE_DIR / "messages.txt"
+        with open(messages_file, "a", encoding="utf-8") as mf:
+            mf.write(f"---\nName: {name}\nEmail: {email}\nMessage: {message}\n")
+        st.success("Terima kasih! Message anda telah disimpan (demo).")
+
+# ========== Footer ==========
+st.markdown("---")
+st.caption("© 2025 Nama Anda — Dibina dengan Streamlit")
